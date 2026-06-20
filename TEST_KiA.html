@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Test – Kompozycja i Aranżacja</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', Arial, sans-serif; background: #0f1923; color: #e0e8f0; min-height: 100vh; }
+
+  header { background: linear-gradient(135deg, #1a3a5c, #0d2137); padding: 28px 24px 20px; text-align: center; border-bottom: 2px solid #2a5a8a; }
+  header h1 { font-size: 1.7rem; font-weight: 700; color: #7db8e8; }
+  header p { font-size: 0.88rem; color: #8aabb8; margin-top: 6px; }
+
+  .quiz-area { max-width: 780px; margin: 0 auto; padding: 24px 16px 60px; }
+
+  .progress-bar { background: #1a2e40; border-radius: 4px; height: 6px; margin-bottom: 20px; overflow: hidden; }
+  .progress-fill { height: 100%; background: linear-gradient(90deg, #1e6ab4, #3ab0e0); border-radius: 4px; transition: width 0.4s; }
+
+  .question-card { background: #162535; border: 1px solid #1e3a54; border-radius: 10px; padding: 22px 24px; margin-bottom: 18px; }
+  .question-card.correct { border-color: #2a8a4a; }
+  .question-card.wrong { border-color: #8a2a2a; }
+
+  .q-header { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 16px; }
+  .q-num { background: #1e4a7a; color: #7db8e8; font-weight: 700; font-size: 0.85rem; padding: 3px 9px; border-radius: 4px; white-space: nowrap; flex-shrink: 0; margin-top: 2px; }
+  .q-text { font-size: 1rem; line-height: 1.5; color: #cde0f0; font-weight: 500; }
+
+  .options { display: flex; flex-direction: column; gap: 8px; }
+  .option-label { display: flex; align-items: flex-start; gap: 10px; padding: 10px 14px; border: 1px solid #1e3a54; border-radius: 7px; cursor: pointer; transition: all 0.15s; }
+  .option-label:hover { background: #1a3a5c; border-color: #2a6aaa; }
+  .option-dot { width: 18px; height: 18px; border: 2px solid #3a6a9a; border-radius: 50%; flex-shrink: 0; margin-top: 1px; display: flex; align-items: center; justify-content: center; transition: all 0.15s; }
+  .option-label.selected .option-dot { background: #1e6ab4; border-color: #3a9ad4; }
+  .option-label.selected .option-dot::after { content: ''; width: 8px; height: 8px; background: #fff; border-radius: 50%; }
+  .option-text { font-size: 0.95rem; color: #b0cce0; line-height: 1.4; }
+
+  .option-label.correct-ans { background: #0f3020; border-color: #2a8a4a !important; }
+  .option-label.correct-ans .option-text { color: #5de88a; }
+  .option-label.wrong-ans { background: #301010; border-color: #8a2a2a !important; }
+  .option-label.wrong-ans .option-text { color: #e85d5d; }
+  .option-label.show-correct { background: #0f3020; border-color: #2a8a4a !important; }
+  .option-label.show-correct .option-text { color: #5de88a; }
+
+  .explanation { margin-top: 12px; padding: 10px 14px; background: #0d2030; border-left: 3px solid #3a8ad4; border-radius: 0 6px 6px 0; font-size: 0.87rem; color: #90b8d0; line-height: 1.5; display: none; }
+  .explanation.visible { display: block; }
+
+  .actions { text-align: center; margin-top: 28px; display: flex; flex-direction: column; align-items: center; gap: 14px; }
+  .btn-check { padding: 13px 44px; background: linear-gradient(135deg, #1e6ab4, #3a9ad4); color: #fff; font-size: 1.05rem; font-weight: 700; border: none; border-radius: 8px; cursor: pointer; transition: all 0.2s; }
+  .btn-check:hover { transform: translateY(-1px); box-shadow: 0 4px 16px rgba(30,106,180,0.4); }
+  .btn-check:disabled { background: #1e3a54; color: #4a6a8a; cursor: default; transform: none; box-shadow: none; }
+  .btn-reset { padding: 9px 28px; background: transparent; color: #7db8e8; font-size: 0.9rem; font-weight: 600; border: 1px solid #2a5a8a; border-radius: 6px; cursor: pointer; }
+  .btn-reset:hover { background: #1a3a5c; }
+
+  .score-box { background: linear-gradient(135deg, #0d2e4a, #1a3a5c); border: 2px solid #2a6aaa; border-radius: 12px; padding: 28px 36px; text-align: center; display: none; margin-top: 24px; }
+  .score-box.visible { display: block; }
+  .score-num { font-size: 3.5rem; font-weight: 800; color: #5de8b0; line-height: 1; }
+  .score-label { font-size: 1.05rem; color: #7db8e8; margin-top: 8px; }
+  .score-msg { font-size: 1.1rem; margin-top: 14px; color: #cde0f0; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>KOMPOZYCJA I ARANŻACJA – TEST</h1>
+  <p>18 pytań z teorii · Gamy, akordy, klucze, interwały, metrum, rytm, wartości nut</p>
+</header>
+
+<div class="quiz-area">
+  <div class="progress-bar"><div class="progress-fill" id="progress"></div></div>
+  <div id="questions"></div>
+  <div class="actions">
+    <button class="btn-check" id="btnCheck" onclick="checkAnswers()">Sprawdź odpowiedzi</button>
+    <button class="btn-reset" onclick="resetQuiz()">↺ Zacznij od nowa</button>
+  </div>
+  <div class="score-box" id="scoreBox">
+    <div class="score-num" id="scoreNum"></div>
+    <div class="score-label" id="scoreLabel"></div>
+    <div class="score-msg" id="scoreMsg"></div>
+  </div>
+</div>
+
+<script>
+const QS = [
+  { q: 'W gamie durowej półtony występują między stopniami:',
+    o: ['1-2 i 5-6', '2-3 i 6-7', '3-4 i 7-8', '4-5 i 7-8'], c: 2,
+    e: 'Gama durowa (wzór C-dur): półtony między 3-4 i 7-8 dźwiękiem. Na pianinie: E-F i H-C.' },
+  { q: 'W gamie molowej półtony występują między stopniami:',
+    o: ['1-2 i 4-5', '2-3 i 5-6', '3-4 i 7-8', '2-3 i 6-7'], c: 1,
+    e: 'Gama molowa (wzór a-moll): półtony między 2-3 i 5-6 dźwiękiem.' },
+  { q: 'Akord durowy zbudowany jest z:',
+    o: ['Prymy, tercji małej i kwinty', 'Prymy, tercji wielkiej i kwinty', 'Prymy, kwarty i kwinty', 'Prymy, sekundy i kwinty'], c: 1,
+    e: 'DUR = pryma + tercja wielka + kwinta. MOLL = pryma + tercja mała + kwinta. Tercja decyduje o charakterze akordu.' },
+  { q: 'Akord mollowy zbudowany jest z:',
+    o: ['Prymy, tercji wielkiej i kwinty', 'Prymy, tercji małej i seksty', 'Prymy, tercji małej i kwinty', 'Prymy, sekundy i kwinty'], c: 2,
+    e: 'MOLL = pryma + tercja mała + kwinta. Tercja mała to o pół tonu mniej niż w durze – stąd brzmienie "smutne".' },
+  { q: 'Klucz wiolinowy wyznacza na pięciolinii nutę:',
+    o: ['f', 'c1', 'g1', 'a1'], c: 2,
+    e: 'Klucz G (wiolinowy) wyznacza nutę g1 na drugiej linii pięciolinii. Klucz F = basowy. Klucz C = altowy (c1 na 3. linii).' },
+  { q: 'Klucz altowy (klucz C) wyznacza nutę c1 na:',
+    o: ['1. linii pięciolinii', '2. linii pięciolinii', '3. linii pięciolinii', '4. linii pięciolinii'], c: 2,
+    e: 'Klucz C altowy = c1 na 3. linii pięciolinii. Jeśli c1 jest na 2. linii = klucz mezzosopranowy.' },
+  { q: 'Triada to układ akordów na stopniach:',
+    o: ['I, III i V', 'I, IV i V', 'II, IV i VI', 'I, II i V'], c: 1,
+    e: 'Triada = trzy najważniejsze akordy na I (tonika), IV (subdominanta) i V (dominanta) stopniu skali.' },
+  { q: 'Co określa metrum w zapisie nutowym?',
+    o: ['Tempo wykonania utworu w BPM', 'Liczbę uderzeń w takcie i wartość jednego uderzenia', 'Dynamikę – jak głośno grać', 'Kolejność akordów w utworze'], c: 1,
+    e: 'Metrum (oznaczenie taktowe) = ułamek na początku zapisu. Licznik = ile uderzeń w takcie, mianownik = jaka wartość nutowa to jedno uderzenie. Np. 4/4 = 4 ćwierćnuty na takt.' },
+  { q: 'Metrum 3/4 charakterystyczne jest dla:',
+    o: ['Marszów', 'Walca', 'Rocka', 'Funky'], c: 1,
+    e: '3/4 = trzy ćwierćnuty na takt, akcent na 1. uderzeniu. To metrum walca. 4/4 = marsz i większość muzyki pop/rock. 2/4 = polka, marsz wojskowy.' },
+  { q: 'Ile interwałów (bez primy) mamy w obrębie jednej oktawy?',
+    o: ['10', '11', '12', '13'], c: 2,
+    e: 'Prima nie jest interwałem. W oktawie mamy 12 interwałów: m2, M2, m3, M3, P4, TT, P5, m6, M6, m7, M7, P8.' },
+  { q: 'Tryton to inaczej:',
+    o: ['Kwarta zmniejszona', 'Kwarta zwiększona (C-Fis)', 'Kwinta zmniejszona i kwarta zwiększona to dwie różne nazwy tego samego interwału', 'Kwinta czysta'], c: 2,
+    e: 'Tryton = 6 półtonów. Można go nazwać kwartą zwiększoną (C-Fis) LUB kwintą zmniejszoną (C-Ges) – to ten sam interwał, enharmonicznie.' },
+  { q: 'Sekunda mała to odległość:',
+    o: ['Całego tonu (2 półtony)', 'Pół tonu (1 półton)', 'Trzech półtonów', 'Czterech półtonów'], c: 1,
+    e: 'Sekunda mała = 1 półton (np. E-F lub H-C na pianinie). Sekunda wielka = 2 półtony (cały ton, np. C-D).' },
+  { q: 'Rytm to:',
+    o: ['Tempo wykonania utworu', 'Wzorzec czasowy – rozkład wartości nutowych i pauz w czasie', 'Liczba uderzeń w takcie', 'Melodia bez harmonii'], c: 1,
+    e: 'Rytm = organizacja dźwięków w czasie – jak długo trwają nuty i pauzy, gdzie padają akcenty. Metrum to stały puls, rytm to konkretny wzorzec w tym pulsie.' },
+  { q: 'Ile ćwierćnut mieści się w jednej całej nucie?',
+    o: ['2', '3', '4', '8'], c: 2,
+    e: 'Cala nuta = 2 polnuty = 4 cwiercknuty = 8 osemkow = 16 szesnastek. To podstawowy podzial wartosci nutowych.' },
+  { q: 'Synkopa to:',
+    o: ['Akcent na mocnej czesci taktu', 'Akcent przesuniety na slaba czesc taktu (nieoczekiwane uderzenie)', 'Przerwa miedzy dwoma taktami', 'Powtorzenie tego samego dzwieku'], c: 1,
+    e: 'Synkopa = akcent na slabej czesci taktu lub miedzy uderzeniami. Charakterystyczna dla jazzu, funky, reggae. Perkusista to czuje instynktownie.' },
+  { q: 'Pauza w muzyce to:',
+    o: ['Dowolne miejsce bez dźwięku', 'Kontrolowana cisza w muzyce', 'Przerwa techniczna między częściami utworu', 'Moment gdy instrumenty grają piano'], c: 1,
+    e: 'Pauza = kontrolowana cisza w muzyce. Ma określoną wartość rytmiczną (pauza ćwierćnutowa, półnutowa itd.).' },
+  { q: 'Oktawa razkreślna zaczyna się od:',
+    o: ['c', 'C', 'c1', 'c2'], c: 2,
+    e: 'Oktawa razkreślna zaczyna sie od c1 (srodkowe C na pianinie). W dole jest oktawa mala, wielka, kontra. W gorze: dwukrzelna, trzykrzelna itd.' },
+  { q: 'Tempo w muzyce oznacza:',
+    o: ['Liczbe uderzen w takcie', 'Szybkosc wykonania – liczba uderzen na minute (BPM)', 'Dynamike – jak glosno grac', 'Wysokosc dzwiekow w utworze'], c: 1,
+    e: 'Tempo = szybkosc wykonania, podawana w BPM (beats per minute). Np. 120 BPM = 120 uderzen na minute. Metronom mierzy tempo.' },
+  { q: 'Takt w muzyce to:',
+    o: ['Jedno uderzenie metronomu', 'Odcinek muzyczny miedzy dwoma kreskami taktowymi', 'Caly utwor podzielony na czesci', 'Powtarzajacy sie motyw rytmiczny'], c: 1,
+    e: 'Takt = odcinek muzyczny zawarty miedzy dwoma pionowymi kreskami taktowymi na pieciolinii. Liczba uderzen w takcie wynika z metrum.' }
+];
+
+let checked = false;
+
+function renderQuestions() {
+  checked = false;
+  const container = document.getElementById('questions');
+  container.innerHTML = '';
+  QS.forEach((q, qi) => {
+    const card = document.createElement('div');
+    card.className = 'question-card';
+    card.id = 'card-' + qi;
+
+    const header = document.createElement('div');
+    header.className = 'q-header';
+    header.innerHTML = '<span class="q-num">' + (qi+1) + ' / ' + QS.length + '</span><span class="q-text">' + q.q + '</span>';
+    card.appendChild(header);
+
+    const opts = document.createElement('div');
+    opts.className = 'options';
+    q.o.forEach((opt, oi) => {
+      const label = document.createElement('div');
+      label.className = 'option-label';
+      label.id = 'opt-' + qi + '-' + oi;
+      label.innerHTML = '<span class="option-dot"></span><span class="option-text">' + ['a','b','c','d'][oi] + ') ' + opt + '</span>';
+      label.addEventListener('click', function() { selectOption(qi, oi); });
+      opts.appendChild(label);
+    });
+    card.appendChild(opts);
+
+    const exp = document.createElement('div');
+    exp.className = 'explanation';
+    exp.id = 'exp-' + qi;
+    exp.textContent = q.e;
+    card.appendChild(exp);
+
+    container.appendChild(card);
+  });
+
+  document.getElementById('progress').style.width = '0%';
+  document.getElementById('btnCheck').disabled = false;
+  document.getElementById('scoreBox').classList.remove('visible');
+}
+
+function selectOption(qi, oi) {
+  if (checked) return;
+  for (let i = 0; i < 4; i++) {
+    const el = document.getElementById('opt-' + qi + '-' + i);
+    if (el) el.classList.remove('selected');
+  }
+  const el = document.getElementById('opt-' + qi + '-' + oi);
+  if (el) el.classList.add('selected');
+  updateProgress();
+}
+
+function updateProgress() {
+  let answered = 0;
+  QS.forEach((_, qi) => {
+    for (let oi = 0; oi < 4; oi++) {
+      const el = document.getElementById('opt-' + qi + '-' + oi);
+      if (el && el.classList.contains('selected')) { answered++; break; }
+    }
+  });
+  document.getElementById('progress').style.width = (answered / QS.length * 100) + '%';
+}
+
+function getSelected(qi) {
+  for (let oi = 0; oi < 4; oi++) {
+    const el = document.getElementById('opt-' + qi + '-' + oi);
+    if (el && el.classList.contains('selected')) return oi;
+  }
+  return -1;
+}
+
+function checkAnswers() {
+  checked = true;
+  let score = 0;
+  QS.forEach((q, qi) => {
+    const sel = getSelected(qi);
+    const card = document.getElementById('card-' + qi);
+    document.getElementById('exp-' + qi).classList.add('visible');
+    for (let oi = 0; oi < q.o.length; oi++) {
+      const opt = document.getElementById('opt-' + qi + '-' + oi);
+      if (!opt) continue;
+      opt.style.cursor = 'default';
+      if (oi === q.c) {
+        if (sel === oi) { opt.classList.add('correct-ans'); score++; card.classList.add('correct'); }
+        else { opt.classList.add('show-correct'); card.classList.add('wrong'); }
+      } else if (oi === sel) {
+        opt.classList.add('wrong-ans');
+      }
+    }
+  });
+  document.getElementById('btnCheck').disabled = true;
+  document.getElementById('progress').style.width = '100%';
+  showScore(score);
+  document.getElementById('scoreBox').scrollIntoView({ behavior: 'smooth' });
+}
+
+function showScore(s) {
+  const pct = Math.round(s / QS.length * 100);
+  document.getElementById('scoreNum').textContent = s + ' / ' + QS.length;
+  document.getElementById('scoreLabel').textContent = pct + '% poprawnych';
+  const msg = pct >= 80 ? 'Gotowy na egzamin.' :
+               pct >= 60 ? 'Powtorz zaznaczone bledy i jestes ok.' :
+               'Przejrzyj wyjasnienia pod bledami – szczegolnie gamy i akordy.';
+  document.getElementById('scoreMsg').textContent = msg;
+  document.getElementById('scoreBox').classList.add('visible');
+}
+
+function resetQuiz() { renderQuestions(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+
+renderQuestions();
+</script>
+</body>
+</html>
